@@ -13,6 +13,7 @@ interactive API documentation - you can register a user, log in, and
 test file scanning directly from that page, no frontend needed yet.
 """
 
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -25,13 +26,19 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# CORS lets a separate frontend (running on a different port, e.g. a React
-# dev server on :3000) make requests to this API. In production, restrict
-# allow_origins to your actual frontend's domain instead of "*".
+# CORS lets a separate frontend (a different origin/port) make requests
+# to this API. We use Bearer tokens in the Authorization header (not
+# cookies), so allow_credentials=False is correct and lets us safely use
+# a wildcard origin. Set the ALLOWED_ORIGINS environment variable
+# (comma-separated) to restrict this to your real frontend's domain once
+# deployed, e.g. "https://your-frontend.onrender.com".
+allowed_origins_env = os.environ.get("ALLOWED_ORIGINS", "*")
+allowed_origins = [o.strip() for o in allowed_origins_env.split(",")] if allowed_origins_env != "*" else ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

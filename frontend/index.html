@@ -321,9 +321,12 @@
 </div>
 
 <script>
-  const API_BASE = window.location.origin.includes('file://') || window.location.port === ''
-    ? 'http://127.0.0.1:8000'
-    : 'http://127.0.0.1:8000';
+  // ---------------------------------------------------------------
+  // IMPORTANT: update this to your deployed backend's URL on Render.
+  // It will look like: https://your-backend-name.onrender.com
+  // For local development, leave it as http://127.0.0.1:8000
+  // ---------------------------------------------------------------
+  const API_BASE = 'http://127.0.0.1:8000';
 
   let authToken = null;
   let currentScanResult = null;

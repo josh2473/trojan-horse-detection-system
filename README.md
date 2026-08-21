@@ -147,6 +147,45 @@ results separately - EMBER benchmark validation alongside your deployed
 system's simpler, explainable model - is a reasonable, defensible choice
 and is honestly the more common pattern in real dissertations anyway.
 
+### Deploying to Render
+
+The repo includes `build.sh` (installs dependencies + trains the ML
+models during build, since trained `.joblib` files aren't committed to
+git) and is ready to deploy as two separate Render services.
+
+**Backend (Web Service):**
+1. On Render: New → Web Service → connect this GitHub repo
+2. Runtime: Python 3
+3. Build Command: `bash build.sh`
+4. Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+5. Add an environment variable: `JWT_SECRET_KEY` = (generate with
+   `python -c "import secrets; print(secrets.token_hex(32))"`)
+6. Once deployed, note the backend's URL (e.g.
+   `https://your-backend-name.onrender.com`)
+
+**Frontend (Static Site):**
+1. On Render: New → Static Site → connect this GitHub repo
+2. Root Directory: `frontend`
+3. Build Command: (leave blank - it's static HTML, no build step)
+4. Publish Directory: `.`
+5. Before deploying, edit `frontend/index.html`'s `API_BASE` constant
+   near the top of the `<script>` tag to your backend's real Render URL
+   from the step above, then commit and push that change
+
+**Important limitations to know about (Render free tier):**
+- **Database resets on redeploy.** SQLite writes to local disk, which
+  Render's free tier does not persist across deploys or restarts. Fine
+  for demos and development; for real persistent data, upgrade to a
+  paid instance with a persistent disk, or switch to a managed Postgres
+  database (Render offers this - would require updating `DATABASE_URL`
+  in `app/models/database.py`)
+- **Free tier services sleep after inactivity** and take ~30-60 seconds
+  to wake on the next request - expected, not a bug, if the first
+  request after a while feels slow
+- Once you also add real behavioral analysis (Phase 4, CAPEv2), that
+  runs on Vee's own isolated VM, not on Render - Render only hosts the
+  API and frontend, not sandbox execution
+
 ### Converting real EMBER data
 
 We already have a working real sample: `data/ember_sample.csv` (8,000
