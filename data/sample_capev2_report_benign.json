@@ -1,0 +1,20 @@
+{
+  "info": {
+    "status": "completed",
+    "id": 1002
+  },
+  "network": {
+    "tcp": [],
+    "udp": []
+  },
+  "dropped": [],
+  "behavior": {
+    "processes": [
+      {"process_name": "sample.exe", "pid": 1234}
+    ],
+    "summary": {
+      "regkey_written": []
+    }
+  },
+  "signatures": []
+}

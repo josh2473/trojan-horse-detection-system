@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+python-multipart
+bcrypt
+python-jose
+pydantic[email]
+scikit-learn
+pandas
+numpy
+joblib
+pefile

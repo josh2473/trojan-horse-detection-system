@@ -1,0 +1,48 @@
+{
+  "info": {
+    "status": "completed",
+    "id": 1001
+  },
+  "network": {
+    "tcp": [
+      {"src": "192.168.1.10", "dst": "185.220.101.5", "dport": 443},
+      {"src": "192.168.1.10", "dst": "185.220.101.5", "dport": 443},
+      {"src": "192.168.1.10", "dst": "185.220.101.5", "dport": 443},
+      {"src": "192.168.1.10", "dst": "185.220.101.5", "dport": 443},
+      {"src": "192.168.1.10", "dst": "185.220.101.5", "dport": 443},
+      {"src": "192.168.1.10", "dst": "185.220.101.5", "dport": 443},
+      {"src": "192.168.1.10", "dst": "185.220.101.5", "dport": 443}
+    ],
+    "udp": []
+  },
+  "dropped": [
+    {"name": "svchost_update.exe", "path": "C:\\Users\\Public\\svchost_update.exe"},
+    {"name": "config.dat", "path": "C:\\ProgramData\\config.dat"}
+  ],
+  "behavior": {
+    "processes": [
+      {"process_name": "sample.exe", "pid": 1234},
+      {"process_name": "svchost_update.exe", "pid": 1256}
+    ],
+    "summary": {
+      "regkey_written": [
+        "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\Updater",
+        "HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\FakeSvc"
+      ]
+    }
+  },
+  "signatures": [
+    {
+      "name": "persistence_autorun_registry",
+      "description": "Modifies auto-run registry keys to maintain persistence across reboots"
+    },
+    {
+      "name": "network_c2_beaconing_pattern",
+      "description": "Repeated connections to the same external host at regular intervals"
+    },
+    {
+      "name": "injection_createremotethread",
+      "description": "Uses CreateRemoteThread to inject code into another process"
+    }
+  ]
+}

@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trojan Horse Intelligent Detection System</title>
+<style>
+  :root {
+    --bg-0: #14171C;
+    --bg-1: #1B1F26;
+    --bg-2: #232830;
+    --border: #2E343E;
+    --text-primary: #E8EAED;
+    --text-secondary: #9AA3AF;
+    --text-muted: #656D78;
+    --accent: #4C8DFF;
+    --critical: #E24B4A;
+    --high: #E0863A;
+    --medium: #E0B93A;
+    --low: #3AC17A;
+    --font-mono: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    --font-sans: -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg-0);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+  }
+
+  /* --- Layout shell --- */
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    background: var(--bg-1);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand {
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .brand-name { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
+  .brand-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .nav-item {
+    padding: 10px 20px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-item:hover { color: var(--text-primary); background: var(--bg-2); }
+  .nav-item.active {
+    color: var(--text-primary);
+    border-left-color: var(--accent);
+    background: var(--bg-2);
+  }
+
+  .main { flex: 1; padding: 32px 40px; max-width: 1100px; }
+
+  .page-title { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .page-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 28px; }
+
+  /* --- Auth screens --- */
+  .auth-wrap {
+    max-width: 360px;
+    margin: 80px auto;
+    padding: 32px;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .auth-title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+  .auth-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 24px; }
+
+  label { display: block; font-size: 12px; color: var(--text-secondary); margin: 14px 0 6px; }
+  input[type="text"], input[type="email"], input[type="password"] {
+    width: 100%;
+    background: var(--bg-0);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    color: var(--text-primary);
+    font-size: 13px;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    padding: 10px 16px;
+    width: 100%;
+    margin-top: 20px;
+  }
+  .btn-primary:hover { background: #3D7AE0; }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 8px 14px;
+  }
+  .btn-secondary:hover { background: var(--bg-2); }
+
+  .auth-switch { font-size: 12px; color: var(--text-secondary); margin-top: 16px; text-align: center; }
+  .auth-switch a { color: var(--accent); cursor: pointer; text-decoration: none; }
+
+  .error-msg {
+    background: rgba(226,75,74,0.12);
+    border: 1px solid rgba(226,75,74,0.3);
+    color: var(--critical);
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-top: 12px;
+  }
+
+  /* --- Stat cards --- */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-value { font-size: 26px; font-weight: 600; margin-top: 6px; }
+  .stat-card.critical .stat-value { color: var(--critical); }
+  .stat-card.high .stat-value { color: var(--high); }
+  .stat-card.medium .stat-value { color: var(--medium); }
+  .stat-card.low .stat-value { color: var(--low); }
+
+  /* --- Upload zone --- */
+  .upload-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 48px 24px;
+    text-align: center;
+    background: var(--bg-1);
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); }
+  .upload-zone-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .upload-zone-sub { font-size: 12px; color: var(--text-muted); }
+  #file-input { display: none; }
+
+  /* --- Risk gauge (signature element) --- */
+  .risk-panel {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px;
+    margin-bottom: 24px;
+  }
+  .gauge-wrap { position: relative; width: 140px; height: 140px; flex-shrink: 0; }
+  .gauge-label {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .gauge-score { font-size: 28px; font-weight: 700; font-family: var(--font-mono); }
+  .gauge-max { font-size: 11px; color: var(--text-muted); }
+
+  .risk-info-level { font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+  .risk-info-file { font-size: 13px; color: var(--text-secondary); margin-top: 6px; font-family: var(--font-mono); }
+  .risk-reasons { margin-top: 14px; }
+  .risk-reasons li { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; list-style: none; padding-left: 14px; position: relative; }
+  .risk-reasons li::before { content: '\2013'; position: absolute; left: 0; color: var(--text-muted); }
+
+  /* --- Detail tables --- */
+  .detail-section { margin-bottom: 24px; }
+  .detail-section-title { font-size: 13px; font-weight: 600; margin-bottom: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+  table.detail-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.detail-table td { padding: 9px 0; border-bottom: 1px solid var(--border); }
+  table.detail-table td:first-child { color: var(--text-secondary); width: 45%; }
+  table.detail-table td:last-child { font-family: var(--font-mono); font-size: 12px; word-break: break-all; }
+
+  .report-buttons { display: flex; gap: 8px; margin-top: 20px; }
+
+  /* --- History table --- */
+  table.history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.history-table th {
+    text-align: left; font-size: 11px; color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: 0.04em; padding: 10px 12px; border-bottom: 1px solid var(--border);
+  }
+  table.history-table td { padding: 12px; border-bottom: 1px solid var(--border); }
+  table.history-table tr:hover { background: var(--bg-1); cursor: pointer; }
+  .hash-cell { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+  .badge.critical { background: rgba(226,75,74,0.15); color: var(--critical); }
+  .badge.high { background: rgba(224,134,58,0.15); color: var(--high); }
+  .badge.medium { background: rgba(224,185,58,0.15); color: var(--medium); }
+  .badge.low { background: rgba(58,193,122,0.15); color: var(--low); }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); font-size: 13px; }
+
+  .hidden { display: none !important; }
+
+  .topbar { display: flex; justify-content: flex-end; padding: 16px 40px 0; }
+  .user-chip { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div class="auth-wrap">
+    <div class="auth-title" id="auth-title">Sign in</div>
+    <div class="auth-sub">Trojan Horse Intelligent Detection System</div>
+
+    <div id="login-form">
+      <label>Username</label>
+      <input type="text" id="login-username" placeholder="Your username">
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="Your password">
+      <button class="btn-primary" onclick="handleLogin()">Sign in</button>
+      <div class="auth-switch">No account? <a onclick="showRegister()">Register</a></div>
+    </div>
+
+    <div id="register-form" class="hidden">
+      <label>Username</label>
+      <input type="text" id="reg-username" placeholder="Choose a username">
+      <label>Email</label>
+      <input type="email" id="reg-email" placeholder="you@example.com">
+      <label>Password</label>
+      <input type="password" id="reg-password" placeholder="Choose a password">
+      <button class="btn-primary" onclick="handleRegister()">Create account</button>
+      <div class="auth-switch">Already have an account? <a onclick="showLogin()">Sign in</a></div>
+    </div>
+
+    <div id="auth-error" class="error-msg hidden"></div>
+  </div>
+</div>
+
+<div id="app-screen" class="app hidden">
+  <div class="sidebar">
+    <div class="brand">
+      <div class="brand-name">Trojan Detector</div>
+      <div class="brand-sub">Intelligent Detection System</div>
+    </div>
+    <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">Dashboard</div>
+    <div class="nav-item" data-page="scan" onclick="navigate('scan')">Scan a file</div>
+    <div class="nav-item" data-page="history" onclick="navigate('history')">History</div>
+  </div>
+
+  <div style="flex:1; display:flex; flex-direction:column;">
+    <div class="topbar">
+      <div class="user-chip">
+        <span id="current-username"></span>
+        <button class="btn-secondary" onclick="handleLogout()">Sign out</button>
+      </div>
+    </div>
+
+    <div class="main">
+
+      <!-- DASHBOARD PAGE -->
+      <div id="page-dashboard">
+        <div class="page-title">Dashboard</div>
+        <div class="page-sub">Overview of all scans on your account</div>
+        <div class="stats-grid" id="stats-grid"></div>
+        <div class="detail-section">
+          <div class="detail-section-title">Recent scans</div>
+          <table class="history-table" id="recent-scans-table"></table>
+        </div>
+      </div>
+
+      <!-- SCAN PAGE -->
+      <div id="page-scan" class="hidden">
+        <div class="page-title">Scan a file</div>
+        <div class="page-sub">Upload a .exe or .dll file for static and machine-learning analysis</div>
+
+        <div id="upload-section">
+          <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+            <div class="upload-zone-title">Click to select a file, or drag one here</div>
+            <div class="upload-zone-sub">.exe or .dll only</div>
+            <input type="file" id="file-input" accept=".exe,.dll" onchange="handleFileSelect(event)">
+          </div>
+        </div>
+
+        <div id="scan-loading" class="hidden" style="text-align:center; padding: 40px; color: var(--text-secondary); font-size: 13px;">
+          Analyzing file…
+        </div>
+
+        <div id="scan-result" class="hidden"></div>
+      </div>
+
+      <!-- HISTORY PAGE -->
+      <div id="page-history" class="hidden">
+        <div class="page-title">Scan history</div>
+        <div class="page-sub">All files you have submitted for analysis</div>
+        <table class="history-table" id="history-table"></table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_BASE = window.location.origin.includes('file://') || window.location.port === ''
+    ? 'http://127.0.0.1:8000'
+    : 'http://127.0.0.1:8000';
+
+  let authToken = null;
+  let currentScanResult = null;
+  let currentScanId = null;
+
+  // ---------- Auth screens ----------
+  function showLogin() {
+    document.getElementById('login-form').classList.remove('hidden');
+    document.getElementById('register-form').classList.add('hidden');
+    document.getElementById('auth-title').textContent = 'Sign in';
+    hideAuthError();
+  }
+  function showRegister() {
+    document.getElementById('login-form').classList.add('hidden');
+    document.getElementById('register-form').classList.remove('hidden');
+    document.getElementById('auth-title').textContent = 'Create account';
+    hideAuthError();
+  }
+  function showAuthError(msg) {
+    const el = document.getElementById('auth-error');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+  function hideAuthError() {
+    document.getElementById('auth-error').classList.add('hidden');
+  }
+
+  async function handleRegister() {
+    const username = document.getElementById('reg-username').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+
+    if (!username || !email || !password) {
+      showAuthError('Fill in all fields.');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, email, password })
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        showAuthError(err.detail || 'Registration failed.');
+        return;
+      }
+      showLogin();
+      document.getElementById('login-username').value = username;
+    } catch (e) {
+      showAuthError('Could not reach the server. Is the API running?');
+    }
+  }
+
+  async function handleLogin() {
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value;
+
+    if (!username || !password) {
+      showAuthError('Enter your username and password.');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      if (!res.ok) {
+        showAuthError('Incorrect username or password.');
+        return;
+      }
+      const data = await res.json();
+      authToken = data.access_token;
+      document.getElementById('current-username').textContent = username;
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      loadDashboard();
+    } catch (e) {
+      showAuthError('Could not reach the server. Is the API running?');
+    }
+  }
+
+  function handleLogout() {
+    authToken = null;
+    document.getElementById('app-screen').classList.add('hidden');
+    document.getElementById('auth-screen').classList.remove('hidden');
+    document.getElementById('login-password').value = '';
+  }
+
+  // ---------- Navigation ----------
+  function navigate(page) {
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    document.querySelector(`.nav-item[data-page="${page}"]`).classList.add('active');
+    document.querySelectorAll('[id^="page-"]').forEach(el => el.classList.add('hidden'));
+    document.getElementById(`page-${page}`).classList.remove('hidden');
+
+    if (page === 'dashboard') loadDashboard();
+    if (page === 'history') loadHistory();
+  }
+
+  // ---------- API helper ----------
+  async function apiFetch(path, options = {}) {
+    const headers = options.headers || {};
+    headers['Authorization'] = `Bearer ${authToken}`;
+    const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+    if (res.status === 401) {
+      handleLogout();
+      throw new Error('Session expired');
+    }
+    return res;
+  }
+
+  // ---------- Dashboard ----------
+  async function loadDashboard() {
+    try {
+      const statsRes = await apiFetch('/dashboard/stats');
+      const stats = await statsRes.json();
+
+      document.getElementById('stats-grid').innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">Total scanned</div>
+          <div class="stat-value">${stats.total_files_scanned}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Average risk</div>
+          <div class="stat-value">${stats.average_risk_score.toFixed(1)}</div>
+        </div>
+        <div class="stat-card critical">
+          <div class="stat-label">Critical</div>
+          <div class="stat-value">${stats.critical_count}</div>
+        </div>
+        <div class="stat-card high">
+          <div class="stat-label">High</div>
+          <div class="stat-value">${stats.high_count}</div>
+        </div>
+        <div class="stat-card medium">
+          <div class="stat-label">Medium</div>
+          <div class="stat-value">${stats.medium_count}</div>
+        </div>
+        <div class="stat-card low">
+          <div class="stat-label">Low</div>
+          <div class="stat-value">${stats.low_count}</div>
+        </div>
+      `;
+
+      const histRes = await apiFetch('/history');
+      const history = await histRes.json();
+      renderHistoryTable(document.getElementById('recent-scans-table'), history.slice(0, 5));
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  // ---------- History ----------
+  async function loadHistory() {
+    try {
+      const res = await apiFetch('/history');
+      const history = await res.json();
+      renderHistoryTable(document.getElementById('history-table'), history);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function renderHistoryTable(el, scans) {
+    if (!scans || scans.length === 0) {
+      el.innerHTML = `<tr><td colspan="4"><div class="empty-state">No scans yet. Upload a file to get started.</div></td></tr>`;
+      return;
+    }
+    el.innerHTML = `
+      <tr>
+        <th>File</th>
+        <th>Risk</th>
+        <th>Score</th>
+        <th>Scanned</th>
+      </tr>
+      ${scans.map(s => `
+        <tr onclick="viewScan(${s.id})">
+          <td>${escapeHtml(s.filename)}<div class="hash-cell">${s.sha256_hash.slice(0, 20)}…</div></td>
+          <td><span class="badge ${s.risk_level || 'low'}">${s.risk_level || 'n/a'}</span></td>
+          <td>${s.risk_score !== null ? s.risk_score.toFixed(1) : '—'}</td>
+          <td style="color: var(--text-secondary); font-size:12px;">${new Date(s.scanned_at).toLocaleString()}</td>
+        </tr>
+      `).join('')}
+    `;
+  }
+
+  function viewScan(scanId) {
+    currentScanId = scanId;
+    navigate('scan');
+    document.getElementById('upload-section').classList.add('hidden');
+    document.getElementById('scan-result').classList.remove('hidden');
+    document.getElementById('scan-result').innerHTML = `<div class="empty-state">Loading scan detail…</div>`;
+    // For simplicity, re-fetch via the report data embedded in history;
+    // a fuller implementation would add a GET /scan/{id} detail endpoint.
+    document.getElementById('scan-result').innerHTML = `
+      <div class="detail-section">
+        <p style="color: var(--text-secondary); font-size:13px;">
+          Full detail view for past scans uses the same report your scan produced.
+          Download it below.
+        </p>
+        <div class="report-buttons">
+          <button class="btn-secondary" onclick="downloadReport(${scanId}, 'pdf')">Download PDF</button>
+          <button class="btn-secondary" onclick="downloadReport(${scanId}, 'html')">Download HTML</button>
+          <button class="btn-secondary" onclick="downloadReport(${scanId}, 'xml')">Download XML</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // ---------- Scan upload ----------
+  const uploadZone = document.getElementById('upload-zone');
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]);
+  });
+
+  function handleFileSelect(e) {
+    if (e.target.files.length) uploadFile(e.target.files[0]);
+  }
+
+  async function uploadFile(file) {
+    document.getElementById('upload-section').classList.add('hidden');
+    document.getElementById('scan-loading').classList.remove('hidden');
+    document.getElementById('scan-result').classList.add('hidden');
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await apiFetch('/scan', { method: 'POST', body: formData });
+      document.getElementById('scan-loading').classList.add('hidden');
+
+      if (!res.ok) {
+        const err = await res.json();
+        document.getElementById('scan-result').classList.remove('hidden');
+        document.getElementById('scan-result').innerHTML = `<div class="error-msg">${escapeHtml(err.detail || 'Scan failed.')}</div>`;
+        return;
+      }
+
+      const result = await res.json();
+      currentScanResult = result;
+      renderScanResult(result);
+
+      const histRes = await apiFetch('/history');
+      const history = await histRes.json();
+      if (history.length) currentScanId = history[0].id;
+    } catch (e) {
+      document.getElementById('scan-loading').classList.add('hidden');
+      document.getElementById('scan-result').classList.remove('hidden');
+      document.getElementById('scan-result').innerHTML = `<div class="error-msg">Could not reach the server.</div>`;
+    }
+  }
+
+  function riskColor(level) {
+    return { critical: 'var(--critical)', high: 'var(--high)', medium: 'var(--medium)', low: 'var(--low)' }[level] || 'var(--low)';
+  }
+
+  function renderScanResult(r) {
+    const color = riskColor(r.risk_level);
+    const circumference = 2 * Math.PI * 60;
+    const offset = circumference - (r.risk_score / 100) * circumference;
+
+    document.getElementById('scan-result').classList.remove('hidden');
+    document.getElementById('scan-result').innerHTML = `
+      <div class="risk-panel">
+        <div class="gauge-wrap">
+          <svg width="140" height="140" viewBox="0 0 140 140">
+            <circle cx="70" cy="70" r="60" fill="none" stroke="var(--border)" stroke-width="10"/>
+            <circle cx="70" cy="70" r="60" fill="none" stroke="${color}" stroke-width="10"
+              stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"
+              stroke-linecap="round" transform="rotate(-90 70 70)"/>
+          </svg>
+          <div class="gauge-label">
+            <div class="gauge-score" style="color:${color}">${r.risk_score.toFixed(0)}</div>
+            <div class="gauge-max">/ 100</div>
+          </div>
+        </div>
+        <div>
+          <div class="risk-info-level" style="color:${color}">${r.risk_level}</div>
+          <div class="risk-info-file">${escapeHtml(r.filename)}</div>
+          <ul class="risk-reasons">
+            ${r.risk_reasons.map(reason => `<li>${escapeHtml(reason)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">Detection details</div>
+        <table class="detail-table">
+          <tr><td>SHA-256</td><td>${r.sha256_hash}</td></tr>
+          <tr><td>File size</td><td>${r.file_size.toLocaleString()} bytes</td></tr>
+          <tr><td>Sections</td><td>${r.number_of_sections}</td></tr>
+          <tr><td>Max section entropy</td><td>${r.max_section_entropy.toFixed(2)} / 8.0</td></tr>
+          <tr><td>Imported functions</td><td>${r.total_imported_functions}</td></tr>
+          <tr><td>Suspicious API calls</td><td>${r.suspicious_api_count}${r.suspicious_apis_found.length ? ' (' + r.suspicious_apis_found.join(', ') + ')' : ''}</td></tr>
+          <tr><td>Digitally signed</td><td>${r.has_digital_signature ? 'Yes' : 'No'}</td></tr>
+          <tr><td>ML malicious probability</td><td>${(r.rf_malicious_probability * 100).toFixed(1)}%</td></tr>
+        </table>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">Evasion analysis</div>
+        <table class="detail-table">
+          <tr><td>Obfuscation</td><td>${r.evasion_obfuscation}</td></tr>
+          <tr><td>Polymorphism</td><td>${r.evasion_polymorphism}</td></tr>
+          <tr><td>Anti-debugging</td><td>${r.evasion_anti_debugging}</td></tr>
+        </table>
+      </div>
+
+      <div class="report-buttons">
+        <button class="btn-secondary" onclick="downloadReport(currentScanId, 'pdf')">Download PDF report</button>
+        <button class="btn-secondary" onclick="downloadReport(currentScanId, 'html')">Download HTML report</button>
+        <button class="btn-secondary" onclick="downloadReport(currentScanId, 'xml')">Download XML report</button>
+        <button class="btn-secondary" onclick="resetScan()">Scan another file</button>
+      </div>
+    `;
+  }
+
+  function resetScan() {
+    document.getElementById('upload-section').classList.remove('hidden');
+    document.getElementById('scan-result').classList.add('hidden');
+    document.getElementById('file-input').value = '';
+  }
+
+  async function downloadReport(scanId, format) {
+    if (!scanId) { alert('No scan selected.'); return; }
+    try {
+      const res = await apiFetch(`/scan/${scanId}/report/${format}`);
+      if (!res.ok) { alert('Could not generate report.'); return; }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `scan_report.${format}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      alert('Could not reach the server.');
+    }
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+</script>
+
+</body>
+</html>
