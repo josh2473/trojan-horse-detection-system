@@ -62,6 +62,9 @@ class ScanResult(BaseModel):
     risk_score: float
     risk_level: str
     risk_reasons: List[str]
+    ai_risk_level: Optional[str] = None
+    ai_confidence: Optional[int] = None
+    ai_explanation: Optional[str] = None
 
 
 class ScanHistoryItem(BaseModel):

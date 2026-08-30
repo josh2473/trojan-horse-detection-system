@@ -48,6 +48,16 @@ WEIGHT_BEHAVIORAL = 25         # sandbox-observed behavior (Phase 4) - ground tr
                                  # so it carries real weight, but doesn't dominate:
                                  # a file with NO behavioral report yet (Phase 1-3 only)
                                  # should still get a fair verdict from the other four.
+WEIGHT_AI_AGENT = 15           # Gemini's independent reasoning, via the separate
+                                 # AI-Malware-Detector service (app/core/ai_agent_client.py).
+                                 # Same philosophy as WEIGHT_BEHAVIORAL: if the AI service
+                                 # is unreachable, this contributes ZERO points rather than
+                                 # penalizing the file for a missing opinion. NOTE: total
+                                 # possible points across all six sources is now 115, capped
+                                 # at 100 by calculate_risk() below - this is intentional,
+                                 # not a bug: a file flagged by nearly everything should
+                                 # saturate the score, while a file flagged only by one or
+                                 # two sources still gets weighed fairly against the rest.
 
 # Risk level thresholds - match section 1.4's four categories exactly
 THRESHOLD_CRITICAL = 80
@@ -183,6 +193,39 @@ def score_from_behavioral_analysis(behavior_score: Optional[float], behavior_rea
     return points, reasons
 
 
+def score_from_ai_agent(ai_risk_level: Optional[str], ai_confidence: Optional[int],
+                          ai_explanation: Optional[str]) -> tuple:
+    """
+    Converts the separate AI-Malware-Detector service's Gemini-based
+    verdict into risk points. Follows the exact same philosophy as
+    score_from_behavioral_analysis(): if no AI opinion is available
+    (ai_risk_level is None - the service was unreachable, not configured,
+    or timed out), this contributes ZERO points and no reasons. A missing
+    AI opinion is never treated as evidence of anything, good or bad.
+    """
+    if ai_risk_level is None or ai_risk_level == "unknown":
+        return 0, []
+
+    risk_multiplier = {"low": 0.15, "medium": 0.55, "high": 1.0}.get(ai_risk_level, 0.0)
+    confidence_factor = (ai_confidence or 0) / 100
+
+    points = WEIGHT_AI_AGENT * risk_multiplier * max(confidence_factor, 0.5)
+    # confidence_factor is floored at 0.5 so a "high risk, low confidence"
+    # verdict still carries some weight - Gemini flagging something as
+    # possibly dangerous is worth acting on even at moderate confidence.
+
+    reasons = []
+    if ai_risk_level in ("medium", "high"):
+        reason = f"AI analysis (Gemini) flagged this file as {ai_risk_level} risk"
+        if ai_confidence:
+            reason += f" ({ai_confidence}% confidence)"
+        if ai_explanation:
+            reason += f": {ai_explanation}"
+        reasons.append(reason)
+
+    return points, reasons
+
+
 def classify_risk_level(score: float) -> str:
     """Maps a 0-100 score to the four categories from section 1.4."""
     if score >= THRESHOLD_CRITICAL:
@@ -207,6 +250,9 @@ def calculate_risk(
     evasion_anti_debugging: str = "NOT DETECTED",
     behavior_score: Optional[float] = None,
     behavior_reasons: Optional[list] = None,
+    ai_risk_level: Optional[str] = None,
+    ai_confidence: Optional[int] = None,
+    ai_explanation: Optional[str] = None,
 ) -> RiskAssessment:
     """
     MAIN ENTRY POINT. Call this with all evidence sources - it returns
@@ -222,6 +268,12 @@ def calculate_risk(
     been through the sandbox yet - the engine will simply weigh the
     other four evidence sources instead of penalizing the file for
     missing data it doesn't have.
+
+    ai_risk_level / ai_confidence / ai_explanation (all optional): pass
+    these once you have a verdict from app/core/ai_agent_client.py's
+    get_ai_agent_opinion(). Leave them as None if that service was
+    unreachable - same "missing evidence, not negative evidence"
+    philosophy as behavioral analysis above.
     """
     total_score = 0.0
     all_reasons = []
@@ -253,6 +305,10 @@ def calculate_risk(
     )
     total_score += behavioral_points
     all_reasons.extend(behavioral_reasons_out)
+
+    ai_points, ai_reasons_out = score_from_ai_agent(ai_risk_level, ai_confidence, ai_explanation)
+    total_score += ai_points
+    all_reasons.extend(ai_reasons_out)
 
     total_score = min(total_score, 100.0)  # cap at 100
     risk_level = classify_risk_level(total_score)

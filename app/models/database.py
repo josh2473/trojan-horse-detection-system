@@ -142,6 +142,11 @@ class Scan(Base):
     behavior_score = Column(Float, nullable=True)  # 0-100, None if not yet sandboxed
     behavioral_report_json = Column(Text, nullable=True)  # full parsed findings, for the Scan Page detail view
 
+    # --- AI Agent opinion (separate Gemini-powered AI-Malware-Detector service) ---
+    ai_risk_level = Column(String(20), nullable=True)   # "low" | "medium" | "high", None if unavailable
+    ai_confidence = Column(Integer, nullable=True)       # 0-100, Gemini's stated confidence
+    ai_explanation = Column(Text, nullable=True)         # Gemini's plain-English reasoning
+
     scanned_at = Column(DateTime, default=datetime.utcnow)
 
     owner = relationship("User", back_populates="scans")

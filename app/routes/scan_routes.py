@@ -91,6 +91,9 @@ async def scan_file(
             evasion_anti_debugging=result["evasion_anti_debugging"],
             behavior_score=result.get("behavior_score"),
             behavioral_report_json=json.dumps(result["behavioral_report"]) if result.get("behavioral_report") else None,
+            ai_risk_level=result.get("ai_risk_level"),
+            ai_confidence=result.get("ai_confidence"),
+            ai_explanation=result.get("ai_explanation"),
         )
         db.add(scan_record)
         db.commit()

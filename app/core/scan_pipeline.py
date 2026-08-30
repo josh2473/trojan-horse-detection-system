@@ -30,6 +30,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 from static_analysis.feature_extractor import extract_features
 from app.core.risk_engine import calculate_risk
 from app.core.behavioral_analysis import parse_behavioral_report, integrate_behavioral_risk
+from app.core.ai_agent_client import get_ai_agent_opinion
 
 MODEL_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "ml_models", "saved_models")
 
@@ -157,6 +158,12 @@ class ScanPipeline:
                 "behavior_score": findings.behavior_score,
             }
 
+        # --- AI Agent opinion (separate Gemini-powered service) ---
+        # Optional sixth evidence source, same philosophy as behavioral
+        # analysis: if the service is unreachable, ai_opinion is None and
+        # the risk engine simply weighs the other five sources.
+        ai_opinion = get_ai_agent_opinion(filepath, os.path.basename(filepath))
+
         # --- Risk Engine: combine everything into one verdict ---
         assessment = calculate_risk(
             rf_probability=rf_probability,
@@ -170,6 +177,9 @@ class ScanPipeline:
             evasion_anti_debugging=evasion["anti_debugging"],
             behavior_score=behavior_score,
             behavior_reasons=behavior_reasons,
+            ai_risk_level=ai_opinion["risk_level"] if ai_opinion else None,
+            ai_confidence=ai_opinion["confidence"] if ai_opinion else None,
+            ai_explanation=ai_opinion["explanation"] if ai_opinion else None,
         )
 
         return {
@@ -194,6 +204,9 @@ class ScanPipeline:
             "risk_reasons": assessment.reasons,
             "behavior_score": behavior_score,
             "behavioral_report": behavioral_findings_dict,
+            "ai_risk_level": ai_opinion["risk_level"] if ai_opinion else None,
+            "ai_confidence": ai_opinion["confidence"] if ai_opinion else None,
+            "ai_explanation": ai_opinion["explanation"] if ai_opinion else None,
         }
 
 
