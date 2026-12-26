@@ -8,8 +8,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.models.database import get_db, User, UserRole
-from app.models.schemas import UserCreate, UserLogin, UserOut, Token
+from app.models.schemas import DateOfBirthIn, DateOfBirthOut, UserCreate, UserLogin, UserOut, Token
 from app.core.auth import hash_password, verify_password, create_access_token
+from app.core.dependencies import get_current_user
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -31,6 +32,7 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
         email=user_data.email,
         hashed_password=hash_password(user_data.password),
         role=UserRole.USER,  # new registrations are always normal users, never admin
+        date_of_birth=user_data.date_of_birth,
     )
     db.add(new_user)
     db.commit()
@@ -61,3 +63,21 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
 
     token = create_access_token(data={"sub": user.username, "role": user.role.value, "user_id": user.id})
     return Token(access_token=token)
+
+
+@router.get("/me/date-of-birth", response_model=DateOfBirthOut)
+def read_date_of_birth(current_user: User = Depends(get_current_user)):
+    """The signed-in user's own date of birth. No route returns anyone else's."""
+    return DateOfBirthOut(date_of_birth=current_user.date_of_birth)
+
+
+@router.put("/me/date-of-birth", response_model=DateOfBirthOut)
+def save_date_of_birth(
+    body: DateOfBirthIn,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Lets accounts made before registration asked for it add the date."""
+    current_user.date_of_birth = body.date_of_birth
+    db.commit()
+    return DateOfBirthOut(date_of_birth=body.date_of_birth)

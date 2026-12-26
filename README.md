@@ -211,6 +211,7 @@ turned out to be the more practical approach.
 |---|---|---|
 | POST | `/auth/register` | Create a new user account |
 | POST | `/auth/login` | Log in, receive a JWT token |
+| GET, PUT | `/auth/me/date-of-birth` | Read or save your own date of birth |
 | POST | `/scan` | Upload a `.exe`/`.dll` file for analysis |
 | GET | `/history` | Get your scan history |
 | GET | `/dashboard/stats` | Get dashboard summary stats |

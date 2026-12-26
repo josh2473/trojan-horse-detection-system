@@ -30,16 +30,20 @@ from sqlalchemy import (
     ForeignKey,
     Text,
     Enum,
+    inspect,
+    text,
 )
-from sqlalchemy.orm import sessionmaker, relationship, declarative_base
+from sqlalchemy.orm import deferred, sessionmaker, relationship, declarative_base
 from datetime import datetime
 import enum
+import logging
 
 DATABASE_URL = "sqlite:///./trojan_detector.db"
 
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------
@@ -86,6 +90,11 @@ class User(Base):
     role = Column(Enum(UserRole), default=UserRole.USER, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     is_active = Column(Boolean, default=True)
+
+    # "YYYY-MM-DD", or NULL for accounts made before we asked. Private to the
+    # user. deferred() leaves it out of ordinary queries, so sign in still
+    # works on a database that does not have the column yet.
+    date_of_birth = deferred(Column(String(10), nullable=True))
 
     # One user can have many scans (this is a "one-to-many" relationship)
     scans = relationship("Scan", back_populates="owner")
@@ -154,8 +163,22 @@ class Scan(Base):
 
 def init_db():
     """Creates all tables. Safe to call multiple times - only creates
-    tables that don't already exist."""
+    tables that don't already exist, and the one column added since."""
     Base.metadata.create_all(bind=engine)
+    add_date_of_birth_column()
+
+
+def add_date_of_birth_column(bind=engine):
+    """create_all() never alters an existing table, so databases made before
+    this column existed get it here. Additive, nullable, safe to repeat."""
+    if "date_of_birth" in {c["name"] for c in inspect(bind).get_columns("users")}:
+        return
+    try:
+        with bind.begin() as connection:
+            connection.execute(text("ALTER TABLE users ADD COLUMN date_of_birth VARCHAR(10)"))
+    except Exception:
+        # Another worker may have just added it. Either way sign in works without it.
+        logger.warning("Could not add users.date_of_birth", exc_info=True)
 
 
 def get_db():

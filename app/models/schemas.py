@@ -7,9 +7,22 @@ malformed data before it ever reaches our code) and to generate API
 documentation automatically.
 """
 
-from pydantic import BaseModel, EmailStr, ConfigDict
-from datetime import datetime
-from typing import Optional, List
+import re
+from pydantic import AfterValidator, BaseModel, EmailStr, ConfigDict
+from datetime import date, datetime
+from typing import Annotated, Optional, List
+
+
+def check_date_of_birth(value: str) -> str:
+    """Accepts only a real past date from 1900 on, written YYYY-MM-DD."""
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise ValueError("Date of birth must be YYYY-MM-DD.")
+    if not date(1900, 1, 1) <= date.fromisoformat(value) <= date.today():
+        raise ValueError("Enter a real date of birth.")
+    return value
+
+
+DateOfBirth = Annotated[str, AfterValidator(check_date_of_birth)]
 
 
 # --- User schemas ---
@@ -18,6 +31,17 @@ class UserCreate(BaseModel):
     username: str
     email: EmailStr
     password: str
+    # Optional so older pages keep working; the user is asked after sign in instead.
+    date_of_birth: Optional[DateOfBirth] = None
+
+
+class DateOfBirthIn(BaseModel):
+    date_of_birth: DateOfBirth
+
+
+class DateOfBirthOut(BaseModel):
+    """Only ever returned to the user it belongs to."""
+    date_of_birth: Optional[str]
 
 
 class UserLogin(BaseModel):
